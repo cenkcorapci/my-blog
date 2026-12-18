@@ -59,3 +59,26 @@ func TestTokenize(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderIntroductionMarkdown(t *testing.T) {
+	blog, _ := NewBlog(embed.FS{}, embed.FS{}, embed.FS{}, embed.FS{})
+	md := "**tl;dr;**\n\nI build [products](https://example.com) around data."
+
+	html, meta, err := blog.renderIntroduction(md)
+	if err != nil {
+		t.Fatalf("renderIntroduction: %v", err)
+	}
+
+	if !strings.Contains(string(html), "<strong>tl;dr;</strong>") {
+		t.Errorf("expected bold tl;dr in HTML, got %s", html)
+	}
+	if !strings.Contains(string(html), `<a href="https://example.com"`) {
+		t.Errorf("expected link in HTML, got %s", html)
+	}
+	if strings.Contains(meta, "**") || strings.Contains(meta, "[products]") || strings.Contains(meta, "<") {
+		t.Errorf("meta description should be plain text, got %q", meta)
+	}
+	if !strings.Contains(meta, "products") || !strings.Contains(meta, "data") {
+		t.Errorf("meta should keep readable text, got %q", meta)
+	}
+}

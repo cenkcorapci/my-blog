@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	stdhtml "html"
 	"html/template"
 	"io/fs"
 	"log"
@@ -41,11 +42,13 @@ type Post struct {
 }
 
 type Config struct {
-	BlogName     string `yaml:"blog_name"`
-	Introduction string `yaml:"introduction"`
-	BaseURL      string `yaml:"base_url"`
-	LinkedInURL  string `yaml:"linkedin_url"`
-	GitHubURL    string `yaml:"github_url"`
+	BlogName          string `yaml:"blog_name"`
+	Introduction      string `yaml:"introduction"` // markdown source
+	IntroductionHTML  template.HTML
+	IntroductionMeta  string // plain text for meta / Open Graph tags
+	BaseURL           string `yaml:"base_url"`
+	LinkedInURL       string `yaml:"linkedin_url"`
+	GitHubURL         string `yaml:"github_url"`
 }
 
 type InvertedIndex struct {
@@ -98,7 +101,7 @@ func NewBlog(templatesFS, staticFS, blogFS, draftsFS fs.FS) (*Blog, error) {
 	m.AddFunc("text/javascript", js.Minify)
 	m.AddFunc("application/json", mjson.Minify)
 
-	return &Blog{
+	b := &Blog{
 		posts:         make(map[string]*Post),
 		postList:      make([]*Post, 0),
 		drafts:        make(map[string]*Post),
@@ -112,8 +115,46 @@ func NewBlog(templatesFS, staticFS, blogFS, draftsFS fs.FS) (*Blog, error) {
 		blogFS:        blogFS,
 		draftsFS:      draftsFS,
 		minifier:      m,
-	}, nil
+	}
+
+	html, meta, err := b.renderIntroduction(b.Config.Introduction)
+	if err != nil {
+		log.Printf("Warning: Could not render introduction markdown: %v", err)
+		b.Config.IntroductionHTML = template.HTML("<p>" + stdhtml.EscapeString(b.Config.Introduction) + "</p>")
+		b.Config.IntroductionMeta = b.Config.Introduction
+	} else {
+		b.Config.IntroductionHTML = html
+		b.Config.IntroductionMeta = meta
+	}
+
+	return b, nil
 }
+
+func (b *Blog) renderIntroduction(md string) (template.HTML, string, error) {
+	var buf bytes.Buffer
+	if err := b.markdown.Convert([]byte(md), &buf); err != nil {
+		return "", "", err
+	}
+	html := buf.String()
+	return template.HTML(html), plainTextFromHTML(html), nil
+}
+
+func plainTextFromHTML(rawHTML string) string {
+	re := regexp.MustCompile(`(?s)<[^>]*>`)
+	text := re.ReplaceAllString(rawHTML, " ")
+	text = stdhtml.UnescapeString(text)
+	text = regexp.MustCompile(`\s+`).ReplaceAllString(text, " ")
+	text = strings.TrimSpace(text)
+	if len(text) > 200 {
+		short := text[:197]
+		if i := strings.LastIndex(short, " "); i > 120 {
+			short = short[:i]
+		}
+		text = strings.TrimSpace(short) + "..."
+	}
+	return text
+}
+
 
 func loadConfig() Config {
 	file, err := os.ReadFile("config.yaml")
