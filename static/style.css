@@ -160,6 +160,56 @@ nav a:hover {
     color: var(--text-secondary);
 }
 
+.about-section-content {
+    position: relative;
+    overflow: hidden;
+    transition: height 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-section:not(.is-expanded) .about-section-content::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 5rem;
+    background: linear-gradient(to bottom, transparent, var(--background));
+    pointer-events: none;
+}
+
+.about-expand-btn {
+    display: inline-block;
+    margin-top: 0.75rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.2s ease;
+}
+
+.about-expand-btn:hover,
+.about-expand-btn:focus-visible {
+    opacity: 1;
+}
+
+.about-expand-btn:focus-visible {
+    outline: 1px solid var(--border);
+    outline-offset: 4px;
+    border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .about-section-content {
+        transition: none;
+    }
+}
+
 .about-section p {
     margin: 0 0 1rem;
 }

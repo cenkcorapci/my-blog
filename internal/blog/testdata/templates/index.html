@@ -80,8 +80,13 @@
     </header>
 
     <main class="container">
-        <div class="about-section">
-            {{.Config.IntroductionHTML}}
+        <div class="about-section" id="about-section">
+            <div class="about-section-content" id="about-content">
+                {{.Config.IntroductionHTML}}
+            </div>
+            <button type="button" class="about-expand-btn" id="about-expand" aria-expanded="false" aria-controls="about-content">
+                Read more
+            </button>
         </div>
 
         <div class="search-container">

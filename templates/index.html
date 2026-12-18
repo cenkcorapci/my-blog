@@ -80,8 +80,13 @@
     </header>
 
     <main class="container">
-        <div class="about-section">
-            {{.Config.IntroductionHTML}}
+        <div class="about-section" id="about-section">
+            <div class="about-section-content" id="about-content">
+                {{.Config.IntroductionHTML}}
+            </div>
+            <button type="button" class="about-expand-btn" id="about-expand" aria-expanded="false" aria-controls="about-content">
+                Read more
+            </button>
         </div>
 
         <div class="search-container">
@@ -115,6 +120,42 @@
             document.addEventListener('DOMContentLoaded', () => {
                 if (typeof initClientSearch === 'function') {
                     initClientSearch();
+                }
+
+                const aboutSection = document.getElementById('about-section');
+                const aboutContent = document.getElementById('about-content');
+                const aboutExpand = document.getElementById('about-expand');
+                const collapsedHeight = 168;
+
+                if (aboutSection && aboutContent && aboutExpand) {
+                    aboutContent.style.height = collapsedHeight + 'px';
+
+                    aboutExpand.addEventListener('click', () => {
+                        const expanded = aboutSection.classList.contains('is-expanded');
+
+                        if (expanded) {
+                            aboutContent.style.height = aboutContent.scrollHeight + 'px';
+                            aboutContent.offsetHeight; // force reflow
+                            aboutSection.classList.remove('is-expanded');
+                            aboutContent.style.height = collapsedHeight + 'px';
+                            aboutExpand.setAttribute('aria-expanded', 'false');
+                            aboutExpand.textContent = 'Read more';
+                        } else {
+                            aboutSection.classList.add('is-expanded');
+                            aboutContent.style.height = aboutContent.scrollHeight + 'px';
+                            aboutExpand.setAttribute('aria-expanded', 'true');
+                            aboutExpand.textContent = 'Show less';
+
+                            const onEnd = (e) => {
+                                if (e.propertyName !== 'height') return;
+                                if (aboutSection.classList.contains('is-expanded')) {
+                                    aboutContent.style.height = 'auto';
+                                }
+                                aboutContent.removeEventListener('transitionend', onEnd);
+                            };
+                            aboutContent.addEventListener('transitionend', onEnd);
+                        }
+                    });
                 }
 
                 // Instant Prefetching for internal links
