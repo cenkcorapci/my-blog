@@ -18,13 +18,16 @@ var staticFS embed.FS
 //go:embed blog/*
 var blogFS embed.FS
 
+//go:embed drafts/*
+var draftsFS embed.FS
+
 func main() {
 	serve := flag.Bool("serve", false, "Serve the generated site locally")
 	distDir := flag.String("dist", "dist", "Directory to output the static site")
 	port := flag.String("port", "8080", "Port to serve on (only used with -serve)")
 	flag.Parse()
 
-	b, err := blog.NewBlog(templatesFS, staticFS, blogFS)
+	b, err := blog.NewBlog(templatesFS, staticFS, blogFS, draftsFS)
 	if err != nil {
 		log.Fatalf("Error initializing blog: %v", err)
 	}

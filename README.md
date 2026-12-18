@@ -30,6 +30,7 @@ A minimal, high-performance static blog generator in Go with zero-latency client
     - Change the introduction on the top of the page
     - Add your social links to the `config.yaml` file
 - Add your posts to the `blog/` directory
+- Put work-in-progress posts in `drafts/` — they deploy at `/draft/<slug>/` with a Draft label, but stay off the homepage, search, and sitemap
 - run `make clean-run` to generate the static site and start the preview server
 - Deploy to your favorite static host!
 

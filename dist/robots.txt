@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /draft/
 Sitemap: https://cenkcorapci.com/sitemap.xml

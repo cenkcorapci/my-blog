@@ -2,10 +2,10 @@ package blog
 
 import (
 	"bytes"
-	"embed"
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -37,6 +37,7 @@ type Post struct {
 	Content     string
 	HTMLContent template.HTML
 	Slug        string
+	IsDraft     bool
 }
 
 type Config struct {
@@ -55,17 +56,20 @@ type InvertedIndex struct {
 type Blog struct {
 	posts         map[string]*Post
 	postList      []*Post
+	drafts        map[string]*Post
+	draftList     []*Post
 	templates     *template.Template
 	markdown      goldmark.Markdown
 	invertedIndex *InvertedIndex
 	Config        Config
-	templatesFS   embed.FS
-	staticFS      embed.FS
-	blogFS        embed.FS
+	templatesFS   fs.FS
+	staticFS      fs.FS
+	blogFS        fs.FS
+	draftsFS      fs.FS
 	minifier      *minify.M
 }
 
-func NewBlog(templatesFS, staticFS, blogFS embed.FS) (*Blog, error) {
+func NewBlog(templatesFS, staticFS, blogFS, draftsFS fs.FS) (*Blog, error) {
 	md := goldmark.New(
 		goldmark.WithExtensions(
 			extension.GFM,
@@ -97,6 +101,8 @@ func NewBlog(templatesFS, staticFS, blogFS embed.FS) (*Blog, error) {
 	return &Blog{
 		posts:         make(map[string]*Post),
 		postList:      make([]*Post, 0),
+		drafts:        make(map[string]*Post),
+		draftList:     make([]*Post, 0),
 		templates:     templates,
 		markdown:      md,
 		invertedIndex: &InvertedIndex{index: make(map[string][]string)},
@@ -104,6 +110,7 @@ func NewBlog(templatesFS, staticFS, blogFS embed.FS) (*Blog, error) {
 		templatesFS:   templatesFS,
 		staticFS:      staticFS,
 		blogFS:        blogFS,
+		draftsFS:      draftsFS,
 		minifier:      m,
 	}, nil
 }
@@ -144,9 +151,37 @@ func loadConfig() Config {
 }
 
 func (b *Blog) LoadPosts() error {
-	entries, err := b.blogFS.ReadDir("blog")
-	if err != nil {
+	if err := b.loadMarkdownDir(b.blogFS, "blog", false); err != nil {
 		return fmt.Errorf("failed to read blog directory: %w", err)
+	}
+	if err := b.loadMarkdownDir(b.draftsFS, "drafts", true); err != nil {
+		// Missing drafts folder is fine (e.g. empty embed or optional dir)
+		if !os.IsNotExist(err) && !isNotExistFS(err) {
+			return fmt.Errorf("failed to read drafts directory: %w", err)
+		}
+	}
+
+	sort.Slice(b.postList, func(i, j int) bool {
+		return b.postList[i].Date.After(b.postList[j].Date)
+	})
+	sort.Slice(b.draftList, func(i, j int) bool {
+		return b.draftList[i].Date.After(b.draftList[j].Date)
+	})
+
+	b.buildInvertedIndex()
+	return nil
+}
+
+func isNotExistFS(err error) bool {
+	return err != nil && (strings.Contains(err.Error(), "file does not exist") ||
+		strings.Contains(err.Error(), "no such file") ||
+		strings.Contains(err.Error(), "cannot find the file"))
+}
+
+func (b *Blog) loadMarkdownDir(fsys fs.FS, dir string, isDraft bool) error {
+	entries, err := fs.ReadDir(fsys, dir)
+	if err != nil {
+		return err
 	}
 
 	for _, entry := range entries {
@@ -154,8 +189,8 @@ func (b *Blog) LoadPosts() error {
 			continue
 		}
 
-		path := "blog/" + entry.Name()
-		content, err := b.blogFS.ReadFile(path)
+		path := dir + "/" + entry.Name()
+		content, err := fs.ReadFile(fsys, path)
 		if err != nil {
 			log.Printf("Error reading file %s: %v", path, err)
 			continue
@@ -166,16 +201,16 @@ func (b *Blog) LoadPosts() error {
 			log.Printf("Error parsing post %s: %v", entry.Name(), err)
 			continue
 		}
+		post.IsDraft = isDraft
 
-		b.posts[post.ID] = post
-		b.postList = append(b.postList, post)
+		if isDraft {
+			b.drafts[post.ID] = post
+			b.draftList = append(b.draftList, post)
+		} else {
+			b.posts[post.ID] = post
+			b.postList = append(b.postList, post)
+		}
 	}
-
-	sort.Slice(b.postList, func(i, j int) bool {
-		return b.postList[i].Date.After(b.postList[j].Date)
-	})
-
-	b.buildInvertedIndex()
 	return nil
 }
 
@@ -300,16 +335,31 @@ func (b *Blog) Export(distDir string) {
 			"Post":       post,
 			"Config":     b.Config,
 			"StaticMode": true,
+			"IsDraft":    false,
 		}
 		exportHTML("post/"+slug+"/index.html", "post.html", postData)
 	}
 
+	// Export Drafts (direct URL only — not listed, searched, or sitemapped)
+	os.MkdirAll(filepath.Join(distDir, "draft"), 0755)
+	for slug, post := range b.drafts {
+		os.MkdirAll(filepath.Join(distDir, "draft", slug), 0755)
+		postData := map[string]interface{}{
+			"Title":      post.Title,
+			"Post":       post,
+			"Config":     b.Config,
+			"StaticMode": true,
+			"IsDraft":    true,
+		}
+		exportHTML("draft/"+slug+"/index.html", "post.html", postData)
+	}
+
 	// Export Static Files
 	os.MkdirAll(filepath.Join(distDir, "static"), 0755)
-	entries, _ := b.staticFS.ReadDir("static")
+	entries, _ := fs.ReadDir(b.staticFS, "static")
 	for _, entry := range entries {
 		path := "static/" + entry.Name()
-		data, _ := b.staticFS.ReadFile(path)
+		data, _ := fs.ReadFile(b.staticFS, path)
 
 		var minified []byte
 		ext := filepath.Ext(entry.Name())
@@ -367,8 +417,8 @@ func (b *Blog) Export(distDir string) {
 	jsonData, _ := json.Marshal(searchIndex) // Minified JSON
 	os.WriteFile(filepath.Join(distDir, "search-index.json"), jsonData, 0644)
 
-	// Generate robots.txt
-	robotsContent := fmt.Sprintf("User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n", b.Config.BaseURL)
+	// Generate robots.txt (drafts are link-only; keep crawlers out)
+	robotsContent := fmt.Sprintf("User-agent: *\nAllow: /\nDisallow: /draft/\nSitemap: %s/sitemap.xml\n", b.Config.BaseURL)
 	os.WriteFile(filepath.Join(distDir, "robots.txt"), []byte(robotsContent), 0644)
 
 	// Generate sitemap.xml

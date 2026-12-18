@@ -1,0 +1,70 @@
+<!doctype html><html data-theme=dark><script>
+    (function () {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme) {
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        } else {
+            const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.setAttribute('data-theme', preferDark ? 'dark' : 'light');
+        }
+    })();
+</script><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title>[Draft] Optimizing Models - Cenk Corapci</title><meta name=description content="Optimizing Models - A blog post by Cenk Corapci"><meta name=robots content="noindex, nofollow"><link rel=canonical href=https://cenkcorapci.com/draft/model-optimizations/><meta property="og:type" content="article"><meta property="og:url" content="https://cenkcorapci.com/draft/model-optimizations/"><meta property="og:title" content="[Draft] Optimizing Models"><meta property="og:description" content="Optimizing Models - A blog post by Cenk Corapci"><meta property="og:image" content="https://cenkcorapci.com/static/og-image.png"><meta property="twitter:card" content="summary_large_image"><meta property="twitter:url" content="https://cenkcorapci.com/draft/model-optimizations/"><meta property="twitter:title" content="[Draft] Optimizing Models"><meta property="twitter:description" content="Optimizing Models - A blog post by Cenk Corapci"><meta property="twitter:image" content="https://cenkcorapci.com/static/og-image.png"><link rel=stylesheet href=/static/style.css><link rel=preconnect href=https://fonts.googleapis.com><link rel=preconnect href=https://fonts.gstatic.com crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel=stylesheet><link rel=stylesheet href=https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js></script><script defer src=https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js onload="renderMathInElement(document.body, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false},
+                {left: '\\(', right: '\\)', display: false},
+                {left: '\\[', right: '\\]', display: true}
+            ],
+            throwOnError : false
+        });"></script><script src=/static/search.js defer></script><link rel=preload href=/search-index.json as=fetch crossorigin><header><div class=container><nav><h1><a href=/>Cenk Corapci</a></h1><ul class=nav-links><li><a href=https://linkedin.com/in/cenkcorapci target=_blank>LinkedIn</a><li class=github-button-item><a class=github-button href=https://github.com/cenkcorapci/my-blog data-icon=octicon-repo-forked data-size=large aria-label="Fork https://github.com/cenkcorapci/my-blog on GitHub">Fork</a><li><button id=theme-toggle class=theme-toggle aria-label="Toggle theme">
+<svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="5"></circle>
+                                <line x1="12" y1="1" x2="12" y2="3"></line>
+                                <line x1="12" y1="21" x2="12" y2="23"></line>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                <line x1="1" y1="12" x2="3" y2="12"></line>
+                                <line x1="21" y1="12" x2="23" y2="12"></line>
+                                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                            </svg>
+<svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                            </svg></button></ul></nav></div></header><main class=container><article class=post-content><header class=post-header><div class=draft-label role=status>Draft</div><time datetime=2026-04-24>April 24, 2026</time><div class=post-tags style=margin-top:10px><a href="/search/?q=model%20optimization" class=tag>model optimization</a></div></header><div class=post-body><h1 id=optimizing-deep-learning-models>Optimizing Deep Learning Models</h1><p>Where I'm workign right now, we have a <a href=https://huggingface.co/docs/transformers/model_doc/distilbert>distilBERT</a> model in production. We want to optimize it for scalability reasons and we also have some academic research budget that we can use to see what we can do further. While<br>I'm diving deeper on this, I thought it would be a good idea to keep my study notes and toy code snippets as a long blog post.<br><strong>Full disclaimer;</strong> I'm using agentic coding to try out some of my ideas.<h2 id=so-what-is-model-optimization>So what Is Model Optimization?</h2><p>Model optimization means improving a machine learning system on one or more of these axes:<ul><li><strong>Latency</strong> — faster responses<li><strong>Throughput</strong> — more requests per second<li><strong>Memory</strong> — less RAM / VRAM usage<li><strong>Cost</strong> — cheaper infrastructure<li><strong>Energy</strong> — lower power use<li><strong>Quality retention</strong> — minimal accuracy loss</ul><p>This also means, while optimizing the model, we can lose some of the precision of the model. This part is where my research/trials is taking place. We don't want to lose too much on our accuracy metrics while trying to make it run faster.</div></article></main><script>
+        const toggleBtn = document.getElementById('theme-toggle');
+
+        toggleBtn.addEventListener('click', () => {
+            document.body.classList.add('theme-transitioning');
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+
+            
+            setTimeout(() => {
+                document.body.classList.remove('theme-transitioning');
+            }, 300);
+        });
+
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('a').forEach(link => {
+                const url = link.getAttribute('href');
+                if (url && url.startsWith('/') && !url.includes('#')) {
+                    link.addEventListener('mouseenter', () => {
+                        if (!document.querySelector(`link[href="${url}"]`)) {
+                            const l = document.createElement('link');
+                            l.rel = 'prefetch';
+                            l.href = url;
+                            document.head.appendChild(l);
+                        }
+                    }, { once: true });
+                }
+            });
+        });
+    </script><script async defer src=https://buttons.github.io/buttons.js></script>

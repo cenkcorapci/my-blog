@@ -339,6 +339,19 @@ main {
     margin-bottom: 24px;
 }
 
+.draft-label {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
 
 .post-header time {
     color: var(--text-secondary);

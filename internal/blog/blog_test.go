@@ -8,7 +8,7 @@ import (
 )
 
 func TestParsePost(t *testing.T) {
-	blog, _ := NewBlog(embed.FS{}, embed.FS{}, embed.FS{})
+	blog, _ := NewBlog(embed.FS{}, embed.FS{}, embed.FS{}, embed.FS{})
 	content := `---
 title: Test Post
 date: 2024-01-27
